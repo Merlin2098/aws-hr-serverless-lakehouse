@@ -90,6 +90,12 @@ terraform -chdir=infra destroy -var-file="env/dev.tfvars"
 Note: this project is designed for demo purposes. Resources can be destroyed after validation to avoid unnecessary cost.
 The Terraform stack is intentionally configured for easy teardown, including recursive Athena workgroup cleanup and force-destroy S3 buckets. Use `destroy` carefully, especially outside `dev`.
 
+## Visualization
+
+This is the Tableau dashboard built from the project's BI export and local visualization workflow.
+
+![Tableau Dashboard](./docs/architecture/assets/dashboard.png)
+
 ---
 
 ## 8. Output / Results
