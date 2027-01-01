@@ -1,25 +1,25 @@
 # Data stack
-pandas
-polars
-pyarrow
-boto3
+pandas==3.1.2
+polars==2.2.0
+pyarrow==27.0.0
+boto3==1.45.11
 
 # Excel I/O
-fastexcel
-openpyxl
-xlsxwriter
+fastexcel==0.22.0
+openpyxl==3.1.5
+xlsxwriter==3.3.8
 
 # SQL engine
-duckdb
+duckdb==2.0.1
 
 # Validation and schemas
-pydantic
-pyyaml
-hypothesis
-pytest
+pydantic==2.14.4
+pyyaml==6.0.5
+hypothesis==6.179.0
+pytest==9.2.0
 
 # Packaging and tooling
-pyinstaller
-python-dateutil
-setuptools
-wheel
+pyinstaller==6.22.3
+python-dateutil==4.0.0
+setuptools==84.2.1
+wheel==0.48.0
