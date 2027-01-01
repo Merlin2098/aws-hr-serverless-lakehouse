@@ -19,14 +19,14 @@ This document defines how to use Terraform in this repository in a way that is:
 
 The root module lives in:
 
-- [main.tf](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/infra/main.tf)
+- [main.tf](../../infra/main.tf)
 
 The main files are:
 
-- [provider.tf](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/infra/provider.tf)
-- [variables.tf](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/infra/variables.tf)
-- [dev.tfvars](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/infra/env/dev.tfvars)
-- [prod.tfvars](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/infra/env/prod.tfvars)
+- [provider.tf](../../infra/provider.tf)
+- [variables.tf](../../infra/variables.tf)
+- [dev.tfvars](../../infra/env/dev.tfvars)
+- [prod.tfvars](../../infra/env/prod.tfvars)
 
 The current topology uses:
 
@@ -149,6 +149,32 @@ Advantages:
 - each developer can use their own profile
 - mirrors the expected AWS SDK and CLI behavior
 
+### Access keys in `.env`
+
+Use this option if you have an access key instead of an AWS CLI profile.
+
+Copy [.env.example](../../infra/env/.env.example) to `infra/env/.env` and replace the placeholder values. Git ignores `.env` and every `.env.*` variant except `.env.example`.
+
+Terraform does not read `.env` by itself. Load it in each new terminal session, from the repository root.
+
+Windows PowerShell:
+
+```powershell
+Get-Content infra/env/.env | ForEach-Object {
+  if ($_ -match '^\s*([A-Z_]+)\s*=\s*(.*?)\s*$') {
+    Set-Item -Path "env:$($Matches[1])" -Value $Matches[2]
+  }
+}
+```
+
+Linux/macOS:
+
+```bash
+set -a; source infra/env/.env; set +a
+```
+
+Leave `aws_profile` unset when you use this option. A profile set in Terraform takes precedence over these variables.
+
 ### Optional option: `local.auto.tfvars`
 
 If you want to avoid exporting variables in every session, you can create a local unversioned file:
@@ -157,7 +183,7 @@ If you want to avoid exporting variables in every session, you can create a loca
 
 Use this template:
 
-- [local.auto.tfvars.example](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/infra/env/local.auto.tfvars.example)
+- [local.auto.tfvars.example](../../infra/env/local.auto.tfvars.example)
 
 Example:
 
@@ -234,8 +260,8 @@ The automatic GitHub Actions `plan` is intentionally scoped to `dev`; `prod` rem
 
 Spend control is defined in:
 
-- [dev.tfvars](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/infra/env/dev.tfvars)
-- [prod.tfvars](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/infra/env/prod.tfvars)
+- [dev.tfvars](../../infra/env/dev.tfvars)
+- [prod.tfvars](../../infra/env/prod.tfvars)
 
 Relevant variables:
 
@@ -286,6 +312,6 @@ This makes demo teardown easier, but it also means `terraform destroy` is a powe
 
 The Terraform lock file is versioned here:
 
-- [infra/.terraform.lock.hcl](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/infra/.terraform.lock.hcl)
+- [infra/.terraform.lock.hcl](../../infra/.terraform.lock.hcl)
 
 This helps the team and CI/CD use consistent provider versions.

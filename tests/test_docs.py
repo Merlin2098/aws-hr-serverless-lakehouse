@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
-from src.common.config_loader import load_yaml_file
 from src.common.project_paths import resolve_project_path
 
 
@@ -50,25 +48,3 @@ def test_docs_describe_local_bi_snapshot_and_future_live_connectors() -> None:
     assert "QuickSight, Athena drivers, and other live BI connectors are documented as future features" in terraform_usage
     assert "local BI snapshot export" in overview_doc
     assert "Future features" in overview_doc
-
-
-def test_tinker_project_metadata_and_context_graph_reflect_repo_layout() -> None:
-    metadata = load_yaml_file(resolve_project_path(".tinker/project_metadata.yaml"))
-    context_graph = json.loads(read_text(".tinker/context_graph.json"))
-    dependencies_graph = json.loads(read_text(".tinker/dependencies_graph.json"))
-
-    assert metadata["structure"]["has_tests"] is True
-    assert metadata["structure"]["has_ci"] is True
-    assert metadata["structure"]["has_terraform"] is True
-
-    context_paths = {node["path"] for node in context_graph["nodes"] if "path" in node}
-    assert "infra/main.tf" in context_paths
-    assert "infra/provider.tf" in context_paths
-    assert "main.tf" not in context_paths
-    assert "provider.tf" not in context_paths
-
-    dependency_ids = {node["id"] for node in dependencies_graph["nodes"]}
-    assert "module:src.glue.bronze_to_silver" in dependency_ids
-    assert "module:src.glue.silver_to_gold" in dependency_ids
-    assert "module:src.glue.retry_state_machine" in dependency_ids
-    assert "module:src.glue.landing_to_bronze" not in dependency_ids

@@ -1,117 +1,135 @@
-# AWS Serverless Lakehouse (HR Analytics Pipeline)
+# HR Attrition Lakehouse on AWS
 
-End-to-end serverless data pipeline built on AWS using a medallion-style architecture, designed for scalable processing, cost optimization, and analytics-ready outputs.
+**Drop an HR spreadsheet export into S3 and get back a validated, analysis-ready dataset that shows where a company is losing people.**
 
-## Problem
+Employee data often lives in CSV exports that someone cleans by hand before every report. This project automates that work: each new file is checked, standardized, and published as a table that HR and People Analytics teams can open in Tableau or query with SQL.
 
-Organizations often rely on fragmented HR datasets stored in spreadsheets, which leads to:
+![Tableau dashboard showing attrition by department, overtime, salary band, and role](./docs/architecture/assets/dashboard.png)
 
-- manual processing
-- limited data validation
-- weak analytical capabilities
+*Tableau dashboard built on the file this pipeline produces.*
 
-This project shows how that scenario can be transformed into a cloud-native lakehouse pipeline.
+## What the data shows
 
-## Architecture
+Results from the sample dataset, which covers 1,470 employees:
 
-![Architecture Diagram](./docs/architecture/assets/data-lakehouse-architecture.png)
+| Business question | Answer |
+| --- | --- |
+| How many people are leaving? | 237 employees, or **16.1%** |
+| Is overtime related to attrition? | **30.5%** of employees who work overtime left, compared with **10.4%** of those who don't |
+| Which role has the highest attrition? | Sales representatives, at **39.8%** (83 employees) |
+| Which department has the highest attrition? | Sales, at **20.6%**. Research & development has the lowest, at 13.8% |
 
-The PNG above is a high-level visual reference. The current implemented runtime flow is:
+An HR team could use this to decide where to look first, such as overtime policy or sales representative retention. The figures show associations, not causes.
 
-- `Landing -> Silver -> Gold -> BI Export -> Validate Catalog`
+The data is the public [IBM HR Analytics Employee Attrition & Performance](https://www.kaggle.com/datasets/pavansubhasht/ibm-hr-analytics-attrition-dataset) dataset. It is fictional and contains no real employees.
 
-Current architecture notes:
+## What goes in and what comes out
 
-- `landing` is the event-driven ingestion zone in `bronze/hr_attrition/landing/`
-- there is no longer a separate operational `raw` promotion stage
-- `gold_to_bi_export` produces a stable CSV snapshot for local BI consumption
-- Athena is kept in the active runtime for final catalog validation
+| | Input | Output |
+| --- | --- | --- |
+| **Format** | Raw CSV with 35 columns | CSV snapshot for BI, plus partitioned Parquet for SQL |
+| **Department** | `Sales` | `sales` |
+| **Overtime** | `Yes` | `true` |
+| **Job satisfaction** | `4` | `4` and `very_high` |
+| **Traceability** | None | Source file, run ID, and processing time on every row |
 
-For the authoritative written design, see [Architecture Overview](./docs/architecture/overview.md) and [Architecture Diagram](./docs/architecture/diagram.md).
+The run stops if the data breaks its [contract](./src/configs/contracts.yaml): duplicate employees, missing required values, or values outside the allowed range. Bad data fails visibly instead of reaching the dashboard.
 
-## Dataset
+## How it works
 
-This project uses the **IBM HR Analytics Employee Attrition & Performance** dataset, available on Kaggle:
-
-https://www.kaggle.com/datasets/pavansubhasht/ibm-hr-analytics-attrition-dataset
-
-Due to repository size and licensing considerations, the dataset is not included in this repository.
-
-To run the pipeline locally, download the dataset from Kaggle and place it in the following path:
-
-data/input/hr_attrition.csv
-
-## How It Works
-
-1. A new CSV file is uploaded to the landing prefix in S3.
-2. EventBridge detects the object-created event.
-3. Step Functions orchestrates the ETL workflow.
-4. Glue runs the transformation stages:
-   - `bronze_to_silver`
-   - `silver_to_gold`
-   - `gold_to_bi_export`
-5. A stable CSV BI snapshot is published for local visualization tools.
-6. Athena validates the curated gold dataset.
-
-## Tech Stack
-
-- AWS S3
-- AWS Glue
-- AWS Glue Data Catalog
-- AWS Step Functions
-- AWS EventBridge
-- AWS Athena
-- Terraform
-- Python
-- Parquet
-- Tableau / local BI snapshot workflow
-
-## Key Design Decisions
-
-- event-driven architecture using S3 + EventBridge
-- schema control through contracts and explicit catalog metadata
-- separation between infrastructure and ETL assets
-- snapshot-based BI consumption instead of live managed BI as the active path
-- cost optimization by keeping the demo serverless and lightweight
-
-See [docs/adr](./docs/adr) for the detailed decision records.
-
-## Deployment
-
-Infrastructure is managed with Terraform.
-
-```bash
-terraform -chdir=infra init -backend=false
-terraform -chdir=infra plan -var-file="env/dev.tfvars"
-terraform -chdir=infra apply -var-file="env/dev.tfvars"
-terraform -chdir=infra destroy -var-file="env/dev.tfvars"
+```mermaid
+flowchart LR
+    A[CSV uploaded to S3] --> B[Clean and standardize<br/>Silver]
+    B --> C[Model for analysis<br/>Gold]
+    C --> D[Export CSV snapshot]
+    D --> E[Validate with Athena]
+    D -.-> F[Tableau]
 ```
 
-Note: this project is designed for demo purposes. Resources can be destroyed after validation to avoid unnecessary cost.
-The Terraform stack is intentionally configured for easy teardown, including recursive Athena workgroup cleanup and force-destroy S3 buckets. Use `destroy` carefully, especially outside `dev`.
+1. Uploading a CSV to S3 triggers the pipeline through EventBridge.
+2. Step Functions runs three AWS Glue jobs in order: `bronze_to_silver`, `silver_to_gold`, and `gold_to_bi_export`.
+3. Athena checks that the final table can be queried.
+4. You download the snapshot and open it in Tableau or another BI tool.
 
-## Visualization
+CloudWatch and SNS handle alerts, and AWS Budgets tracks spend. Terraform creates all of the infrastructure.
 
-This is the Tableau dashboard built from the project's BI export and local visualization workflow.
+<details>
+<summary>Full AWS architecture diagram</summary>
 
-![Tableau Dashboard](./docs/architecture/assets/dashboard.png)
+![AWS architecture diagram](./docs/architecture/assets/data-lakehouse-architecture.png)
 
----
+</details>
 
-## 8. Output / Results
+## Try it locally
 
-Pending. This section is intentionally left for future completion once the final demo outputs are curated.
+You don't need an AWS account. The same SQL runs on your machine with DuckDB.
 
-## Cost Optimization
+1. Install the dependencies:
 
-- serverless architecture with pay-per-use services
-- Parquet to reduce scan costs
-- managed BI kept out of the active runtime path
-- budget monitoring through AWS Budgets
+   ```bash
+   python -m venv .venv
+   source .venv/bin/activate   # Windows: .\.venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
+   ```
 
-## Future Improvements
+2. Download the [dataset from Kaggle](https://www.kaggle.com/datasets/pavansubhasht/ibm-hr-analytics-attrition-dataset) and save the CSV as `data/input/hr_attrition.csv`. It is not included in this repository because of its size and license.
 
-- optional live BI integrations over Athena
-- stronger CI/CD automation
-- richer data quality monitoring
-- broader production hardening
+3. Run the pipeline:
+
+   ```bash
+   python src/glue/run_local_pipeline.py
+   ```
+
+The result is written to `data/output/bi/hr_attrition_snapshot.csv`.
+
+## Deploy to AWS
+
+You need Terraform 1.5 or later and an AWS account. Deploying creates billable resources.
+
+1. Copy the credentials template and add your access key:
+
+   ```bash
+   cp infra/env/.env.example infra/env/.env
+   ```
+
+   Git ignores `.env`. If you already use an AWS CLI profile, set `AWS_PROFILE` and skip to step 3.
+
+2. Load the credentials into your terminal session. Terraform does not read `.env` by itself.
+
+   ```bash
+   set -a; source infra/env/.env; set +a
+   ```
+
+   For PowerShell, see [Terraform usage](./docs/operations/terraform-usage.md#access-keys-in-env).
+
+3. Review and deploy:
+
+   ```bash
+   terraform -chdir=infra init
+   terraform -chdir=infra plan -var-file="env/dev.tfvars"
+   terraform -chdir=infra apply -var-file="env/dev.tfvars"
+   ```
+
+4. Remove everything when you finish:
+
+   ```bash
+   terraform -chdir=infra destroy -var-file="env/dev.tfvars"
+   ```
+
+   **This also deletes the S3 buckets and all data in them.**
+
+## Project structure
+
+| Path | Contents |
+| --- | --- |
+| [`src/`](./src) | Glue jobs, SQL transformations, and data contracts |
+| [`infra/`](./infra) | All Terraform code, environment settings, and the credentials template |
+| [`tests/`](./tests) | Automated tests |
+| [`docs/`](./docs/README.md) | Architecture, operations guide, and [design decisions](./docs/adr) |
+
+## Current limits
+
+- This is a demo project, not a production HR system.
+- Each snapshot covers one processing date and replaces the previous one.
+- Tableau reads a downloaded file. There is no live connection to AWS.
+- Terraform state is stored locally, so the setup suits one person rather than a team.

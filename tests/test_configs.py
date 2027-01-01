@@ -290,7 +290,7 @@ def test_glue_runtime_is_packaged_minimally_and_attached_to_jobs() -> None:
     assert 'key    = "runtime/glue_runtime.zip"' in assets_tf
     assert 'output "glue_runtime_package_key"' in assets_outputs
     assert 'variable "glue_runtime_package_key"' in glue_vars
-    assert 'glue_runtime_package_uri = "s3://${var.script_bucket}/${var.glue_runtime_package_key}"' in glue_tf
+    assert 'glue_runtime_package_uri = "s3://${var.script_bucket}/${var.glue_runtime_package_key}"' in " ".join(glue_tf.split())
     assert 'module.assets.glue_runtime_package_key' in root_tf
     assert glue_tf.count('"--extra-py-files"') == 3
 

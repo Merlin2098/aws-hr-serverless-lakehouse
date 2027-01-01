@@ -35,7 +35,7 @@ Business logic does not live hardcoded in Python. It is split across:
 
 This is the arrival zone for the source file and the pipeline trigger point in AWS.
 
-- Locally, the base dataset is [hr_attrition.csv](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/data/input/hr_attrition.csv)
+- Locally, the base dataset is `data/input/hr_attrition.csv` (not versioned)
 - In AWS, the file lands in the shared data lake bucket under the prefix `bronze/hr_attrition/landing/`
 - The pipeline trigger is based on the creation of a CSV object in that prefix
 
@@ -153,16 +153,16 @@ Output behavior:
 
 The main ETL artifacts live under `src/`:
 
-- [transformations.yaml](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/src/configs/transformations.yaml): defines pipelines, sources, targets, write modes, layouts, and asset references
-- [contracts.yaml](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/src/configs/contracts.yaml): defines silver and gold contracts, minimum quality rules, and operational metadata
-- [bronze_to_silver.sql](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/src/queries/bronze_to_silver.sql): cleaning and typing
-- [silver_to_gold.sql](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/src/queries/silver_to_gold.sql): analytical enrichment
-- [gold_to_bi_export.sql](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/src/queries/gold_to_bi_export.sql): BI snapshot projection
-- [pipeline_runtime.py](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/src/common/pipeline_runtime.py): shared runtime for local and AWS execution
-- [bronze_to_silver.py](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/src/glue/bronze_to_silver.py): curated transformation
-- [silver_to_gold.py](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/src/glue/silver_to_gold.py): analytical transformation
-- [gold_to_bi_export.py](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/src/glue/gold_to_bi_export.py): single-file BI snapshot export
-- [retry_state_machine.py](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/src/glue/retry_state_machine.py): manual retry helper for Step Functions
+- [transformations.yaml](../../src/configs/transformations.yaml): defines pipelines, sources, targets, write modes, layouts, and asset references
+- [contracts.yaml](../../src/configs/contracts.yaml): defines silver and gold contracts, minimum quality rules, and operational metadata
+- [bronze_to_silver.sql](../../src/queries/bronze_to_silver.sql): cleaning and typing
+- [silver_to_gold.sql](../../src/queries/silver_to_gold.sql): analytical enrichment
+- [gold_to_bi_export.sql](../../src/queries/gold_to_bi_export.sql): BI snapshot projection
+- [pipeline_runtime.py](../../src/common/pipeline_runtime.py): shared runtime for local and AWS execution
+- [bronze_to_silver.py](../../src/glue/bronze_to_silver.py): curated transformation
+- [silver_to_gold.py](../../src/glue/silver_to_gold.py): analytical transformation
+- [gold_to_bi_export.py](../../src/glue/gold_to_bi_export.py): single-file BI snapshot export
+- [retry_state_machine.py](../../src/glue/retry_state_machine.py): manual retry helper for Step Functions
 
 ## Local Execution
 
@@ -173,7 +173,7 @@ Locally, the pipeline uses:
 
 The main runner is:
 
-- [run_local_pipeline.py](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/src/glue/run_local_pipeline.py)
+- [run_local_pipeline.py](../../src/glue/run_local_pipeline.py)
 
 Local flow:
 
@@ -349,8 +349,3 @@ Potential future BI integrations include:
 - Tableau or similar desktop tools through live Athena connectivity
 
 Those remain optional future features and are not part of the active runtime path today.
-
-Note about `.tinker`:
-
-- some detectors are still heuristic and may report spurious signals such as `airflow`, `ecs`, `ecr`, or `lambda`
-- the source of truth for architecture remains the current repository under `src/`, `infra/`, `tests/`, and this documentation
