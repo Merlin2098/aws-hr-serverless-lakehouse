@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from src.common.config_loader import load_yaml_file
@@ -203,20 +204,9 @@ def test_step_functions_role_can_run_athena_validation_against_curated_data_lake
     assert '"${var.data_lake_bucket_arn}/gold/*"' in iam_tf
 
 
-def test_github_actions_workflow_runs_on_main_and_targets_dev() -> None:
-    workflow = Path(resolve_project_path(".github/workflows/terraform.yml")).read_text(encoding="utf-8")
-
-    assert "push:" in workflow
-    assert '      - "main"' in workflow
-    assert 'terraform plan -var-file="env/dev.tfvars" -input=false' in workflow
-    assert "Terraform CI Summary" in workflow
-    assert "prod automation: manual only" in workflow
-
-
 def test_scripts_bucket_uses_aes256_and_explicit_reader_policy() -> None:
     s3_tf = Path(resolve_project_path("infra/modules/s3/main.tf")).read_text(encoding="utf-8")
     root_tf = Path(resolve_project_path("infra/main.tf")).read_text(encoding="utf-8")
-    dev_tfvars = Path(resolve_project_path("infra/env/dev.tfvars")).read_text(encoding="utf-8")
 
     assert 'resource "aws_s3_bucket_server_side_encryption_configuration" "scripts"' in s3_tf
     assert 'sse_algorithm = "AES256"' in s3_tf
@@ -227,7 +217,12 @@ def test_scripts_bucket_uses_aes256_and_explicit_reader_policy() -> None:
     assert '"s3:ListBucket"' in s3_tf
     assert '["arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"]' in root_tf
     assert "scripts_bucket_reader_arns" in root_tf
-    assert '"arn:aws:iam::184670914470:user/admin2"' in dev_tfvars
+
+
+def test_versioned_tfvars_do_not_expose_account_ids() -> None:
+    for name in ("dev", "prod"):
+        tfvars = Path(resolve_project_path(f"infra/env/{name}.tfvars")).read_text(encoding="utf-8")
+        assert re.search(r"arn:aws:[a-z0-9-]+:[a-z0-9-]*:\d{12}:", tfvars) is None
 
 
 def test_catalog_exposes_only_curated_tables_and_not_quicksight_view() -> None:
@@ -290,7 +285,7 @@ def test_glue_runtime_is_packaged_minimally_and_attached_to_jobs() -> None:
     assert 'key    = "runtime/glue_runtime.zip"' in assets_tf
     assert 'output "glue_runtime_package_key"' in assets_outputs
     assert 'variable "glue_runtime_package_key"' in glue_vars
-    assert 'glue_runtime_package_uri = "s3://${var.script_bucket}/${var.glue_runtime_package_key}"' in glue_tf
+    assert 'glue_runtime_package_uri = "s3://${var.script_bucket}/${var.glue_runtime_package_key}"' in " ".join(glue_tf.split())
     assert 'module.assets.glue_runtime_package_key' in root_tf
     assert glue_tf.count('"--extra-py-files"') == 3
 

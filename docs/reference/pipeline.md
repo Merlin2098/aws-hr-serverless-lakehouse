@@ -176,10 +176,10 @@ Current operational status:
 
 - local pipeline: validated
 - AWS pipeline: validated functionally for the main `landing -> silver -> gold` path and ready to extend with a BI export stage
-- CI/CD and fully automated deploy flow: still partial
+- deployment: manual with Terraform, no CI/CD pipeline
 - remote Terraform backend and production-grade deployment automation: still pending
 
 ## Notes
 
 - `docs/architecture/assets/data-lakehouse-architecture.png` is not the source of truth for this document.
-- Some `.tinker` detector outputs are heuristic and may still over-report technologies such as `airflow`, `ecs`, `ecr`, or `lambda`. The repository structure under `src/`, `infra/`, and `tests/` remains the authoritative technical source.
+- The repository structure under `src/`, `infra/`, and `tests/` remains the authoritative technical source.

@@ -13,15 +13,12 @@ xlsxwriter
 duckdb
 
 # Validation and schemas
-jsonschema
 pydantic
 pyyaml
 hypothesis
 pytest
 
 # Packaging and tooling
-pathspec
-pre-commit
 pyinstaller
 python-dateutil
 setuptools

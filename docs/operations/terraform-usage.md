@@ -6,27 +6,25 @@ This document defines how to use Terraform in this repository in a way that is:
 
 - local-friendly for manual testing
 - reusable for other developers
-- compatible with future CI/CD execution
 
 ## Principles
 
 - The repository defines infrastructure, not credentials.
 - AWS credentials are never versioned.
 - A local profile is an optional convenience, not a system dependency.
-- CI/CD must not depend on local profiles.
 
 ## Terraform Structure
 
 The root module lives in:
 
-- [main.tf](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/infra/main.tf)
+- [main.tf](../../infra/main.tf)
 
 The main files are:
 
-- [provider.tf](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/infra/provider.tf)
-- [variables.tf](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/infra/variables.tf)
-- [dev.tfvars](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/infra/env/dev.tfvars)
-- [prod.tfvars](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/infra/env/prod.tfvars)
+- [provider.tf](../../infra/provider.tf)
+- [variables.tf](../../infra/variables.tf)
+- [dev.tfvars](../../infra/env/dev.tfvars)
+- [prod.tfvars](../../infra/env/prod.tfvars)
 
 The current topology uses:
 
@@ -105,18 +103,18 @@ Manual retry without re-upload:
 - get the state machine ARN:
 
 ```powershell
-$env:AWS_PROFILE="admin2"
+$env:AWS_PROFILE="your-aws-profile"
 terraform -chdir=infra output -raw state_machine_arn
 ```
 
 - reprocess an object that already exists in S3:
 
 ```powershell
-$env:AWS_PROFILE="admin2"
+$env:AWS_PROFILE="your-aws-profile"
 $stateMachineArn = terraform -chdir=infra output -raw state_machine_arn
 .\.venv\Scripts\python.exe src\glue\retry_state_machine.py `
   --state-machine-arn $stateMachineArn `
-  --source-uri "s3://hr-lakehouse-dev-184670914470-us-east-1-data-lake/bronze/hr_attrition/landing/HR-Employee-Attrition3.csv" `
+  --source-uri "s3://hr-lakehouse-dev-<account-id>-us-east-1-data-lake/bronze/hr_attrition/landing/HR-Employee-Attrition3.csv" `
   --business-date 2026-04-04
 ```
 
@@ -137,7 +135,7 @@ Operational notes:
 This is the preferred way to work locally:
 
 ```powershell
-$env:AWS_PROFILE="admin2"
+$env:AWS_PROFILE="your-aws-profile"
 terraform -chdir=infra init -backend=false
 terraform -chdir=infra validate
 terraform -chdir=infra plan -var-file="env/dev.tfvars"
@@ -149,24 +147,54 @@ Advantages:
 - each developer can use their own profile
 - mirrors the expected AWS SDK and CLI behavior
 
+### Access keys in `.env`
+
+Use this option if you have an access key instead of an AWS CLI profile.
+
+Copy [.env.example](../../infra/env/.env.example) to `infra/env/.env` and replace the placeholder values. Git ignores `.env` and every `.env.*` variant except `.env.example`.
+
+Terraform does not read `.env` by itself. Load it in each new terminal session, from the repository root.
+
+Windows PowerShell:
+
+```powershell
+Get-Content infra/env/.env | ForEach-Object {
+  if ($_ -match '^\s*([A-Z_]+)\s*=\s*(.*?)\s*$') {
+    Set-Item -Path "env:$($Matches[1])" -Value $Matches[2]
+  }
+}
+```
+
+Linux/macOS:
+
+```bash
+set -a; source infra/env/.env; set +a
+```
+
+Leave `aws_profile` unset when you use this option. A profile set in Terraform takes precedence over these variables.
+
 ### Optional option: `local.auto.tfvars`
 
 If you want to avoid exporting variables in every session, you can create a local unversioned file:
 
-- `infra/env/local.auto.tfvars`
+- `infra/local.auto.tfvars`
+
+It must be in `infra/`, because Terraform only loads `*.auto.tfvars` files from the root module directory.
 
 Use this template:
 
-- [local.auto.tfvars.example](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/infra/env/local.auto.tfvars.example)
+- [local.auto.tfvars.example](../../infra/env/local.auto.tfvars.example)
 
 Example:
 
 ```hcl
-aws_profile = "admin2"
+aws_profile = "your-aws-profile"
 aws_region  = "us-east-1"
 ```
 
 That file is ignored by Git so it does not pollute the repository.
+
+You can also set `scripts_bucket_reader_arns` there to give other IAM principals read access to the scripts bucket. Keep account IDs and user names out of the versioned `.tfvars` files.
 
 ## Command Convention
 
@@ -204,38 +232,22 @@ aws sts get-caller-identity --region us-east-1
 
 If that fails, Terraform will fail too because of credentials.
 
-## CI/CD
+## Checks Before Deploying
 
-The intended CI/CD strategy is:
+Deployment is manual. There is no CI/CD pipeline, so run these checks locally before `apply`:
 
-- `terraform fmt -check`
-- `terraform init -backend=false`
-- `terraform validate`
-- `terraform plan -var-file=env/dev.tfvars`
-
-Current workflow triggers:
-
-- `push` to `main`
-- `pull_request`
-- `workflow_dispatch`
-
-Recommended authentication:
-
-- `OIDC + assume role` in AWS
-
-Acceptable fallback:
-
-- temporary credentials injected as pipeline secrets
-
-`aws_profile` must not be used inside the CI/CD pipeline.
-The automatic GitHub Actions `plan` is intentionally scoped to `dev`; `prod` remains manual at this stage.
+```bash
+terraform -chdir=infra fmt -check -recursive
+terraform -chdir=infra validate
+terraform -chdir=infra plan -var-file="env/dev.tfvars"
+```
 
 ## Basic FinOps
 
 Spend control is defined in:
 
-- [dev.tfvars](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/infra/env/dev.tfvars)
-- [prod.tfvars](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/infra/env/prod.tfvars)
+- [dev.tfvars](../../infra/env/dev.tfvars)
+- [prod.tfvars](../../infra/env/prod.tfvars)
 
 Relevant variables:
 
@@ -260,16 +272,7 @@ Notes:
 
 ## Backend
 
-In this iteration the repository is prepared for:
-
-- local testing
-- CI/CD validation
-
-using:
-
-```text
--backend=false
-```
+No remote backend is configured. Terraform keeps its state in a local file, which Git ignores.
 
 Remote backend support for shared state remains a future phase.
 
@@ -286,6 +289,6 @@ This makes demo teardown easier, but it also means `terraform destroy` is a powe
 
 The Terraform lock file is versioned here:
 
-- [infra/.terraform.lock.hcl](C:/Users/User/Documents/VS%20Code/HR%20Data%20Lakehouse/infra/.terraform.lock.hcl)
+- [infra/.terraform.lock.hcl](../../infra/.terraform.lock.hcl)
 
-This helps the team and CI/CD use consistent provider versions.
+This keeps provider versions consistent across machines.

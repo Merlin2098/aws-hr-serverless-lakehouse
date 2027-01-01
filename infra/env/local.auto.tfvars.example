@@ -1,2 +1,6 @@
-aws_profile = "admin2"
+# Copy this file to infra/local.auto.tfvars. Terraform loads it automatically.
+aws_profile = "your-aws-profile"
 aws_region  = "us-east-1"
+
+# Optional: extra IAM principals with read access to the scripts bucket.
+# scripts_bucket_reader_arns = ["arn:aws:iam::<account-id>:user/<user-name>"]

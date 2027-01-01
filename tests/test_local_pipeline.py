@@ -73,7 +73,7 @@ EXPECTED_GOLD_COLUMNS = [
 ]
 
 EXPECTED_BI_COLUMNS = EXPECTED_GOLD_COLUMNS.copy()
-TEST_SOURCE_CSV = resolve_project_path("data/hr_attrition.csv")
+TEST_SOURCE_CSV = resolve_project_path("data/input/hr_attrition.csv")
 
 
 def clean_directory(path: str) -> None:

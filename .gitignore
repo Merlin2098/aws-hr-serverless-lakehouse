@@ -1,50 +1,28 @@
-#Terraform
+# Terraform
 .terraform/
 *.tfstate
 *.tfstate.*
 crash.log
 .terraform.lock.hcl
+!infra/.terraform.lock.hcl
 *.tfplan
 tfplan
 *.tfvars
 !infra/env/dev.tfvars
 !infra/env/prod.tfvars
-!infra/env/local.auto.tfvars.example
-!infra/.terraform.lock.hcl
-infra/env/local.auto.tfvars
 
-# Local .env files
+# Credentials: every .env variant is ignored, only the template is versioned
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+
+# Python
 .venv/
-data/
-logs/
 __pycache__/
 .pytest_cache/
 .pytest_tmp/
 pytest-cache-files-*
 
-# Tinker v2 framework (portable - not part of host project)
-agents2/
-.githooks/
-.gitattributes
-agent_framework_config.yaml
-AGENTS.md
-agent.md
-.pre-commit-config.yaml
-
-# Tinker v2 generated runtime state
-# Keep optional task/plan artifacts visible unless the host chooses otherwise.
-.tinker/active_kernels.yaml
-.tinker/architecture_metrics.yaml
-.tinker/capability_map.yaml
-.tinker/context_bundle.yaml
-.tinker/context_graph.json
-.tinker/dependencies_graph.json
-.tinker/dependencies_report.md
-.tinker/project_metadata.meta.json
-.tinker/project_metadata.yaml
-.tinker/skills_registry.json
-.tinker/treemap.md
-.tinker/generated_skill_wrappers/
+# Local data and logs
+data/
+logs/
