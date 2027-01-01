@@ -203,16 +203,6 @@ def test_step_functions_role_can_run_athena_validation_against_curated_data_lake
     assert '"${var.data_lake_bucket_arn}/gold/*"' in iam_tf
 
 
-def test_github_actions_workflow_runs_on_main_and_targets_dev() -> None:
-    workflow = Path(resolve_project_path(".github/workflows/terraform.yml")).read_text(encoding="utf-8")
-
-    assert "push:" in workflow
-    assert '      - "main"' in workflow
-    assert 'terraform plan -var-file="env/dev.tfvars" -input=false' in workflow
-    assert "Terraform CI Summary" in workflow
-    assert "prod automation: manual only" in workflow
-
-
 def test_scripts_bucket_uses_aes256_and_explicit_reader_policy() -> None:
     s3_tf = Path(resolve_project_path("infra/modules/s3/main.tf")).read_text(encoding="utf-8")
     root_tf = Path(resolve_project_path("infra/main.tf")).read_text(encoding="utf-8")

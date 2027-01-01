@@ -176,7 +176,7 @@ Current operational status:
 
 - local pipeline: validated
 - AWS pipeline: validated functionally for the main `landing -> silver -> gold` path and ready to extend with a BI export stage
-- CI/CD and fully automated deploy flow: still partial
+- deployment: manual with Terraform, no CI/CD pipeline
 - remote Terraform backend and production-grade deployment automation: still pending
 
 ## Notes

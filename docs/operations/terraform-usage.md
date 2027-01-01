@@ -6,14 +6,12 @@ This document defines how to use Terraform in this repository in a way that is:
 
 - local-friendly for manual testing
 - reusable for other developers
-- compatible with future CI/CD execution
 
 ## Principles
 
 - The repository defines infrastructure, not credentials.
 - AWS credentials are never versioned.
 - A local profile is an optional convenience, not a system dependency.
-- CI/CD must not depend on local profiles.
 
 ## Terraform Structure
 
@@ -230,31 +228,15 @@ aws sts get-caller-identity --region us-east-1
 
 If that fails, Terraform will fail too because of credentials.
 
-## CI/CD
+## Checks Before Deploying
 
-The intended CI/CD strategy is:
+Deployment is manual. There is no CI/CD pipeline, so run these checks locally before `apply`:
 
-- `terraform fmt -check`
-- `terraform init -backend=false`
-- `terraform validate`
-- `terraform plan -var-file=env/dev.tfvars`
-
-Current workflow triggers:
-
-- `push` to `main`
-- `pull_request`
-- `workflow_dispatch`
-
-Recommended authentication:
-
-- `OIDC + assume role` in AWS
-
-Acceptable fallback:
-
-- temporary credentials injected as pipeline secrets
-
-`aws_profile` must not be used inside the CI/CD pipeline.
-The automatic GitHub Actions `plan` is intentionally scoped to `dev`; `prod` remains manual at this stage.
+```bash
+terraform -chdir=infra fmt -check -recursive
+terraform -chdir=infra validate
+terraform -chdir=infra plan -var-file="env/dev.tfvars"
+```
 
 ## Basic FinOps
 
@@ -286,16 +268,7 @@ Notes:
 
 ## Backend
 
-In this iteration the repository is prepared for:
-
-- local testing
-- CI/CD validation
-
-using:
-
-```text
--backend=false
-```
+No remote backend is configured. Terraform keeps its state in a local file, which Git ignores.
 
 Remote backend support for shared state remains a future phase.
 
@@ -314,4 +287,4 @@ The Terraform lock file is versioned here:
 
 - [infra/.terraform.lock.hcl](../../infra/.terraform.lock.hcl)
 
-This helps the team and CI/CD use consistent provider versions.
+This keeps provider versions consistent across machines.

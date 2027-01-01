@@ -32,7 +32,7 @@ Landing -> Silver -> Gold -> BI Export -> Validate Catalog
 
 - broader operational hardening
 - remote Terraform backend strategy
-- more mature CI/CD and environment promotion
+- CI/CD and environment promotion
 - optional live BI integrations over Athena
 
 ## Notes
