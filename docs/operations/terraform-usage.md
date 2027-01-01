@@ -103,18 +103,18 @@ Manual retry without re-upload:
 - get the state machine ARN:
 
 ```powershell
-$env:AWS_PROFILE="admin2"
+$env:AWS_PROFILE="your-aws-profile"
 terraform -chdir=infra output -raw state_machine_arn
 ```
 
 - reprocess an object that already exists in S3:
 
 ```powershell
-$env:AWS_PROFILE="admin2"
+$env:AWS_PROFILE="your-aws-profile"
 $stateMachineArn = terraform -chdir=infra output -raw state_machine_arn
 .\.venv\Scripts\python.exe src\glue\retry_state_machine.py `
   --state-machine-arn $stateMachineArn `
-  --source-uri "s3://hr-lakehouse-dev-184670914470-us-east-1-data-lake/bronze/hr_attrition/landing/HR-Employee-Attrition3.csv" `
+  --source-uri "s3://hr-lakehouse-dev-<account-id>-us-east-1-data-lake/bronze/hr_attrition/landing/HR-Employee-Attrition3.csv" `
   --business-date 2026-04-04
 ```
 
@@ -135,7 +135,7 @@ Operational notes:
 This is the preferred way to work locally:
 
 ```powershell
-$env:AWS_PROFILE="admin2"
+$env:AWS_PROFILE="your-aws-profile"
 terraform -chdir=infra init -backend=false
 terraform -chdir=infra validate
 terraform -chdir=infra plan -var-file="env/dev.tfvars"
@@ -177,7 +177,9 @@ Leave `aws_profile` unset when you use this option. A profile set in Terraform t
 
 If you want to avoid exporting variables in every session, you can create a local unversioned file:
 
-- `infra/env/local.auto.tfvars`
+- `infra/local.auto.tfvars`
+
+It must be in `infra/`, because Terraform only loads `*.auto.tfvars` files from the root module directory.
 
 Use this template:
 
@@ -186,11 +188,13 @@ Use this template:
 Example:
 
 ```hcl
-aws_profile = "admin2"
+aws_profile = "your-aws-profile"
 aws_region  = "us-east-1"
 ```
 
 That file is ignored by Git so it does not pollute the repository.
+
+You can also set `scripts_bucket_reader_arns` there to give other IAM principals read access to the scripts bucket. Keep account IDs and user names out of the versioned `.tfvars` files.
 
 ## Command Convention
 

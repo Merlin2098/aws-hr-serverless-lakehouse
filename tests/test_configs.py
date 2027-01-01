@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from src.common.config_loader import load_yaml_file
@@ -206,7 +207,6 @@ def test_step_functions_role_can_run_athena_validation_against_curated_data_lake
 def test_scripts_bucket_uses_aes256_and_explicit_reader_policy() -> None:
     s3_tf = Path(resolve_project_path("infra/modules/s3/main.tf")).read_text(encoding="utf-8")
     root_tf = Path(resolve_project_path("infra/main.tf")).read_text(encoding="utf-8")
-    dev_tfvars = Path(resolve_project_path("infra/env/dev.tfvars")).read_text(encoding="utf-8")
 
     assert 'resource "aws_s3_bucket_server_side_encryption_configuration" "scripts"' in s3_tf
     assert 'sse_algorithm = "AES256"' in s3_tf
@@ -217,7 +217,12 @@ def test_scripts_bucket_uses_aes256_and_explicit_reader_policy() -> None:
     assert '"s3:ListBucket"' in s3_tf
     assert '["arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"]' in root_tf
     assert "scripts_bucket_reader_arns" in root_tf
-    assert '"arn:aws:iam::184670914470:user/admin2"' in dev_tfvars
+
+
+def test_versioned_tfvars_do_not_expose_account_ids() -> None:
+    for name in ("dev", "prod"):
+        tfvars = Path(resolve_project_path(f"infra/env/{name}.tfvars")).read_text(encoding="utf-8")
+        assert re.search(r"arn:aws:[a-z0-9-]+:[a-z0-9-]*:\d{12}:", tfvars) is None
 
 
 def test_catalog_exposes_only_curated_tables_and_not_quicksight_view() -> None:
